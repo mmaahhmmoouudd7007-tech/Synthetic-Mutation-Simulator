@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>محاكي الطفرات - Mutation Simulator</title>
+<style>
+:root{--bg:#f4f6f9;--card:#fff;--text:#1c2230;--muted:#5b6579;--line:#dfe3ea;--accent:#2563eb;--del:#fcd9d9;--add:#cdf1d8;--ok:#1b8a4b;--warn:#b26b00;--bad:#c0262d;color-scheme:light dark}
+@media (prefers-color-scheme:dark){:root{--bg:#12151c;--card:#1b2030;--text:#e8ebf2;--muted:#9aa4b8;--line:#2d3448;--accent:#5b8cff;--del:#5a2329;--add:#1d4a33;--ok:#4cc58a;--warn:#e6b35c;--bad:#ff8686}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:"Segoe UI",Tahoma,Arial,sans-serif;line-height:1.7}
+header{padding:20px 16px 8px;max-width:960px;margin:auto}
+h1{margin:0;font-size:1.5rem}
+header p{margin:4px 0 0;color:var(--muted)}
+main{max-width:960px;margin:auto;padding:8px 16px 40px}
+.tabs{display:flex;gap:8px;margin:12px 0}
+.tab{border:1px solid var(--line);background:var(--card);color:var(--text);padding:8px 16px;border-radius:8px;cursor:pointer;font:inherit}
+.tab.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin:12px 0}
+.card h2{margin:0 0 4px;font-size:1.1rem}
+.hint{color:var(--muted);font-size:.9rem;margin:0 0 10px}
+textarea,input[type=number]{width:100%;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--text);padding:8px;font-family:Consolas,monospace;font-size:.95rem}
+textarea{min-height:110px;direction:ltr;text-align:left;resize:vertical}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+.row.grow>*{flex:1 1 150px}
+button.btn{border:1px solid var(--line);background:var(--bg);color:var(--text);padding:7px 12px;border-radius:8px;cursor:pointer;font:inherit}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600;padding:10px 22px;font-size:1rem}
+button:disabled{opacity:.6;cursor:wait}
+.field{display:flex;flex-direction:column;gap:2px;font-size:.9rem}
+.field small{color:var(--muted)}
+.status{font-size:.9rem;margin:4px 0}
+.ok{color:var(--ok)}.bad{color:var(--bad)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.stat{background:var(--bg);border-radius:10px;padding:10px;text-align:center}
+.stat b{display:block;font-size:1.4rem}
+.stat span{color:var(--muted);font-size:.85rem}
+.seq{direction:ltr;text-align:left;font-family:Consolas,monospace;word-break:break-all;background:var(--bg);border-radius:8px;padding:10px;letter-spacing:.5px}
+.seq .d{background:var(--del);border-radius:3px}
+.seq .a{background:var(--add);border-radius:3px}
+.seq .gap{color:var(--bad);font-weight:700}
+.lbl{font-weight:600;margin:10px 0 4px}
+table{width:100%;border-collapse:collapse;font-size:.9rem}
+th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:center}
+td.mono{font-family:Consolas,monospace;direction:ltr}
+.table-wrap{overflow-x:auto}
+.badge{display:inline-block;padding:3px 12px;border-radius:99px;color:#fff;font-weight:600}
+.err{background:var(--del);color:var(--text);border-radius:8px;padding:10px;margin:10px 0}
+pre{direction:ltr;text-align:left;overflow-x:auto;background:var(--bg);padding:12px;border-radius:8px;font-size:.8rem}
+.legend span{padding:1px 8px;border-radius:4px;margin-inline-end:8px;font-size:.85rem}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header>
+  <h1>🧬 محاكي الطفرات (Mutation Simulator)</h1>
+  <p>الصق DNA، اختار الغلطات، واضغط تنفيذ. هتشوف إيه اللي اتغير وتأثيره على البروتين.</p>
+</header>
+<main>
+  <div class="tabs">
+    <button class="tab on" data-tab="sim">المحاكاة</button>
+    <button class="tab" data-tab="exp">التجارب</button>
+  </div>
+
+  <section id="sim">
+    <div class="card">
+      <h2>1) التسلسل (DNA)</h2>
+      <p class="hint">حروف A و T و G و C بس. تقدر تلصق تسلسلك أو تختار مثال جاهز.</p>
+      <textarea id="seq" spellcheck="false" placeholder="مثال: ATGGCCATTGTAATGGGCCGCTGA"></textarea>
+      <div class="row">
+        <button class="btn" data-sample="gene_demo">جين صغير (24 حرف)</button>
+        <button class="btn" data-sample="gene_300">جين 300 حرف</button>
+        <button class="btn" data-sample="noncoding_300">DNA مش جين (300)</button>
+      </div>
+      <div id="seqStatus" class="status"></div>
+    </div>
+
+    <div class="card">
+      <h2>2) الغلطات</h2>
+      <div class="row">
+        <label><input type="radio" name="mode" value="counts" checked> أنا أحدد العدد من كل نوع</label>
+        <label><input type="radio" name="mode" value="random"> عشوائي</label>
+      </div>
+      <div id="countsBox" class="row grow"></div>
+      <div id="randomBox" class="row grow" hidden>
+        <div class="field">عدد الغلطات الكلي
+          <input type="number" id="nRandom" min="0" max="200" value="5">
+          <small>النوع بيتختار عشوائي</small></div>
+      </div>
+      <div class="row grow">
+        <div class="field">Seed (رقم البذرة)
+          <input type="number" id="seed" min="0" value="42">
+          <small>نفس الرقم = نفس النتيجة بالظبط</small></div>
+      </div>
+      <button class="btn primary" id="run">▶ نفّذ</button>
+    </div>
+
+    <div id="error" class="err" hidden></div>
+
+    <div id="result" hidden>
+      <div class="card">
+        <h2>النتيجة</h2>
+        <div class="stats">
+          <div class="stat"><b id="sLenBefore"></b><span>الطول قبل</span></div>
+          <div class="stat"><b id="sLenAfter"></b><span>الطول بعد</span></div>
+          <div class="stat"><b id="sDist"></b><span>Edit Distance (الفرق)</span></div>
+          <div class="stat"><b id="sCount"></b><span>عدد الغلطات</span></div>
+        </div>
+        <div class="lbl">الأصلي</div><div class="seq" id="orig"></div>
+        <div class="lbl">بعد الغلطات</div><div class="seq" id="mut"></div>
+        <p class="hint legend" style="margin-top:8px"><span style="background:var(--del)">اتشال/اتبدل</span><span style="background:var(--add)">اتزاد/جديد</span><span class="bad">▾ مكان حذف</span></p>
+      </div>
+
+      <div class="card">
+        <h2>سجل الغلطات (Log)</h2>
+        <p class="hint">المكان بيبدأ من صفر، والنهاية مش داخلة [من، لحد). وكل مكان معناه "قبل الغلطة دي مباشرة".</p>
+        <div class="table-wrap"><table>
+          <thead><tr><th>#</th><th>النوع</th><th>المكان</th><th>اللي كان</th><th>اللي بقى</th><th>تغيّر الطول</th></tr></thead>
+          <tbody id="logBody"></tbody></table></div>
+      </div>
+
+      <div class="card" id="protein">
+        <h2>تأثيرها على البروتين</h2>
+        <div id="proteinNo" class="hint" hidden></div>
+        <div id="proteinYes" hidden>
+          <div class="lbl">البروتين الأصلي</div><div class="seq" id="pRef"></div>
+          <div class="lbl">البروتين بعد الغلطات</div><div class="seq" id="pMut"></div>
+          <p style="margin:12px 0 4px"><span class="badge" id="effBadge"></span></p>
+          <p id="effText" style="margin:4px 0"></p>
+          <p class="hint" id="effExtra"></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="exp" hidden>
+    <div class="card">
+      <h2>التجارب التلاتة</h2>
+      <p class="hint">بتجرب مئات الغلطات وبتطلع جداول: الأثر حسب النوع، وحسب العدد، وحسب المكان. النتايج الكاملة (100 مرة) موجودة في فولدر results.</p>
+      <div class="row grow">
+        <div class="field">عدد التكرارات
+          <input type="number" id="reps" min="1" max="200" value="30"></div>
+        <div class="field">Seed
+          <input type="number" id="expSeed" min="0" value="42"></div>
+      </div>
+      <button class="btn primary" id="runExp">▶ شغّل التجارب</button>
+    </div>
+    <div id="expError" class="err" hidden></div>
+    <pre id="expOut" hidden></pre>
+  </section>
+</main>
+
+<script>
+const KINDS = [
+  ["substitution","Substitution","تغيير حرف بحرف تاني",2],
+  ["insertion","Insertion","إضافة حرف أو أكتر",1],
+  ["deletion","Deletion","مسح حرف أو أكتر",1],
+  ["inversion","Inversion","قلب جزء من التسلسل",1],
+  ["duplication","Duplication","تكرار جزء من التسلسل",1]];
+const KIND_AR = Object.fromEntries(KINDS.map(k => [k[0], k[1]]));
+const EFFECTS = {
+  no_change:["مفيش تغيير","var(--ok)","الـ DNA هو هو، فمفيش حاجة اتغيرت."],
+  silent:["Silent","var(--ok)","الـ DNA اتغير لكن البروتين زي ما هو. غلطة مش بتأثر (لأن أكتر من codon بيدي نفس الحمض الأميني)."],
+  missense:["Missense","var(--warn)","حمض أميني واحد أو أكتر اتبدل، وطول البروتين ثابت."],
+  inframe_indel:["In-frame indel","var(--warn)","اتزاد أو اتشال codon كامل (مضاعف 3)، فالباقي سليم والبروتين طوله اتغير بس."],
+  nonsense:["Nonsense","var(--bad)","ظهرت علامة قف (stop) بدري، فالبروتين اتقطع وبقى أقصر."],
+  stop_lost:["Stop lost","var(--bad)","علامة القف الأصلية اتخربت، فالبروتين كمل أطول من اللازم."],
+  start_lost:["Start lost","var(--bad)","أول codon مبقاش ATG، فالبروتين مش بيبدأ صح."],
+  frameshift:["Frameshift","var(--bad)","الطول اتغير بمقدار مش من مضاعفات 3، فكل الـ codons بعد النقطة دي اتزحزحت والبروتين اتخرب."]};
+const $ = id => document.getElementById(id);
+function span(parent, text, cls){ if(!text) return; const s=document.createElement("span"); if(cls) s.className=cls; s.textContent=text; parent.appendChild(s); }
+
+// ---- tabs
+document.querySelectorAll(".tab").forEach(b => b.onclick = () => {
+  document.querySelectorAll(".tab").forEach(x => x.classList.toggle("on", x === b));
+  $("sim").hidden = b.dataset.tab !== "sim"; $("exp").hidden = b.dataset.tab !== "exp";
+});
+
+// ---- counts inputs
+KINDS.forEach(([key, en, ar, def]) => {
+  const f = document.createElement("div"); f.className = "field";
+  f.append(document.createTextNode(en));
+  const inp = document.createElement("input"); inp.type="number"; inp.min=0; inp.max=200; inp.value=def; inp.id="c_"+key;
+  const sm = document.createElement("small"); sm.textContent = ar;
+  f.append(inp, sm); $("countsBox").appendChild(f);
+});
+document.querySelectorAll("input[name=mode]").forEach(r => r.onchange = () => {
+  const random = document.querySelector("input[name=mode]:checked").value === "random";
+  $("countsBox").hidden = random; $("randomBox").hidden = !random;
+});
+
+// ---- sequence box
+function clean(){ return $("seq").value.replace(/\s/g,"").toUpperCase(); }
+function checkSeq(){
+  const s = clean(), st = $("seqStatus");
+  if(!s){ st.textContent=""; return; }
+  const ok = /^[ACGT]+$/.test(s);
+  st.className = "status " + (ok ? "ok" : "bad");
+  st.textContent = ok ? `✅ سليم، الطول: ${s.length} حرف` : "❌ فيه حروف غلط (المسموح A و T و G و C بس)";
+}
+$("seq").addEventListener("input", checkSeq);
+let SAMPLES = {};
+fetch("/api/samples").then(r => r.json()).then(d => { SAMPLES = d; $("seq").value = d.gene_demo; checkSeq(); });
+document.querySelectorAll("[data-sample]").forEach(b => b.onclick = () => { $("seq").value = SAMPLES[b.dataset.sample] || ""; checkSeq(); });
+
+// ---- painting
+function paint(box, seq, ops, side){
+  box.textContent = "";
+  for(const [tag,i1,i2,j1,j2] of ops){
+    const [a,b] = side === "orig" ? [i1,i2] : [j1,j2];
+    if(tag === "equal"){ span(box, seq.slice(a,b)); continue; }
+    if(side === "orig"){
+      if(tag === "insert") span(box, "▾", "gap"); else span(box, seq.slice(a,b), "d");
+    } else {
+      if(tag === "delete") span(box, "▾", "gap"); else span(box, seq.slice(a,b), "a");
+    }
+  }
+}
+function paintProtein(box, a, b, cls){
+  box.textContent = "";
+  if(a.length !== b.length){ span(box, b || "(فاضي)"); return; }
+  for(let i=0;i<b.length;i++) span(box, b[i], a[i] !== b[i] ? cls : "");
+}
+
+// ---- run simulation
+async function post(url, body){
+  const r = await fetch(url, {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body)});
+  const d = await r.json();
+  if(!r.ok) throw new Error(d.error || "حصل خطأ");
+  return d;
+}
+$("run").onclick = async () => {
+  const btn = $("run"); btn.disabled = true; $("error").hidden = true;
+  const mode = document.querySelector("input[name=mode]:checked").value;
+  const counts = {}; KINDS.forEach(k => counts[k[0]] = $("c_"+k[0]).value);
+  try{
+    const d = await post("/api/mutate", {sequence: clean(), mode, counts, n_random: $("nRandom").value, seed: $("seed").value});
+    render(d);
+  }catch(e){ $("error").textContent = "⚠️ " + e.message; $("error").hidden = false; $("result").hidden = true; }
+  btn.disabled = false;
+};
+function render(d){
+  $("result").hidden = false;
+  $("sLenBefore").textContent = d.original.length;
+  $("sLenAfter").textContent = d.mutated.length;
+  $("sDist").textContent = d.edit_distance;
+  $("sCount").textContent = d.events.length;
+  paint($("orig"), d.original, d.diff, "orig");
+  paint($("mut"), d.mutated, d.diff, "mut");
+
+  const body = $("logBody"); body.textContent = "";
+  if(!d.events.length){ const tr=body.insertRow(); const td=tr.insertCell(); td.colSpan=6; td.textContent="مفيش غلطات"; }
+  d.events.forEach(e => {
+    const tr = body.insertRow();
+    [e.event_no, KIND_AR[e.kind], `[${e.start}, ${e.end})`, e.ref || "—", e.alt || "—", (e.length_change>0?"+":"")+e.length_change]
+      .forEach((v,i) => { const td = tr.insertCell(); td.textContent = v; if(i>=2) td.className="mono"; });
+  });
+
+  if(!d.coding){
+    $("proteinYes").hidden = true; $("proteinNo").hidden = false;
+    $("proteinNo").textContent = "التسلسل ده مش جين كامل (" + d.reason + ") فمفيش ترجمة لبروتين. الأرقام اللي فوق على الـ DNA بس.";
+  } else {
+    $("proteinNo").hidden = true; $("proteinYes").hidden = false;
+    const f = d.effect;
+    paintProtein($("pRef"), f.ref_protein, f.ref_protein, "d");
+    paintProtein($("pMut"), f.ref_protein, f.mut_protein, "a");
+    const info = EFFECTS[f.classification];
+    $("effBadge").textContent = info[0]; $("effBadge").style.background = info[1];
+    $("effText").textContent = info[2];
+    const extra = [];
+    if(f.aa_changes.length) extra.push("التغييرات: " + f.aa_changes.join(" ، "));
+    extra.push("Protein edit distance: " + f.protein_edit_distance);
+    extra.push("طول البروتين: " + f.ref_protein.length + " ← " + f.mut_protein.length);
+    if(f.premature_stop) extra.push("ظهرت علامة قف بدري");
+    $("effExtra").textContent = extra.join("  |  ");
+  }
+  $("result").scrollIntoView({behavior:"smooth"});
+}
+
+// ---- experiments
+$("runExp").onclick = async () => {
+  const btn = $("runExp"); btn.disabled = true; btn.textContent = "⏳ بيشتغل..."; $("expError").hidden = true;
+  try{
+    const d = await post("/api/experiments", {replicates: $("reps").value, seed: $("expSeed").value});
+    $("expOut").textContent = d.summary; $("expOut").hidden = false;
+  }catch(e){ $("expError").textContent = "⚠️ " + e.message; $("expError").hidden = false; }
+  btn.disabled = false; btn.textContent = "▶ شغّل التجارب";
+};
+</script>
+</body>
+</html>

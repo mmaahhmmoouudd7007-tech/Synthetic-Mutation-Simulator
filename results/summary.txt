@@ -1,0 +1,75 @@
+MUTATION SIMULATOR - EXPERIMENT SUMMARY
+seed = 42, replicates per condition = 100
+(all numbers are reproducible: same seed -> same file)
+
+EXPERIMENT 1 - One mutation of each type
+sequence       type          n    DNA edit dist  mean length chg  protein edit dist  protein effects                                            
+-------------  ------------  ---  -------------  ---------------  -----------------  -----------------------------------------------------------
+gene_300       substitution  100  1.00           0.00             2.25               silent 28%, missense 67%, nonsense 3%, start_lost 2%       
+gene_300       insertion     100  2.11           2.11             27.99              silent 2%, start_lost 2%, inframe_indel 40%, frameshift 56%
+gene_300       deletion      100  1.96           -1.96            31.52              start_lost 2%, inframe_indel 31%, frameshift 67%           
+gene_300       inversion     100  3.59           0.00             6.56               silent 8%, missense 83%, nonsense 8%, start_lost 1%        
+gene_300       duplication   100  6.42           6.42             31.26              inframe_indel 33%, frameshift 67%                          
+noncoding_300  substitution  100  1.00           0.00             -                  n/a (non-coding)                                           
+noncoding_300  insertion     100  1.93           1.93             -                  n/a (non-coding)                                           
+noncoding_300  deletion      100  1.97           -1.97            -                  n/a (non-coding)                                           
+noncoding_300  inversion     100  4.32           0.00             -                  n/a (non-coding)                                           
+noncoding_300  duplication   100  6.23           6.23             -                  n/a (non-coding)                                           
+
+Mean DNA edit distance (gene_300)
+  substitution | ###### 1.00
+  insertion    | ############# 2.11
+  deletion     | ############ 1.96
+  inversion    | ###################### 3.59
+  duplication  | ######################################## 6.42
+
+Mean protein edit distance (gene_300)
+  substitution | ### 2.25
+  insertion    | #################################### 27.99
+  deletion     | ######################################## 31.52
+  inversion    | ######## 6.56
+  duplication  | ######################################## 31.26
+
+EXPERIMENT 2 - Number of random mutations (gene_300)
+mutations  n    DNA edit dist  mean length chg  frameshift  protein edit dist  mean protein length
+---------  ---  -------------  ---------------  ----------  -----------------  -------------------
+1          100  2.80           0.77             41%         22.78              78.4               
+2          100  5.78           2.02             60%         34.40              68.9               
+5          100  13.90          5.73             70%         54.77              51.6               
+10         100  27.80          11.00            63%         72.99              31.0               
+20         100  52.69          24.50            52%         84.22              18.9               
+
+Mean DNA edit distance
+  1 mutations  | ## 2.80
+  2 mutations  | #### 5.78
+  5 mutations  | ########### 13.90
+  10 mutations | ##################### 27.80
+  20 mutations | ######################################## 52.69
+
+Mean protein edit distance
+  1 mutations  | ########### 22.78
+  2 mutations  | ################ 34.40
+  5 mutations  | ########################## 54.77
+  10 mutations | ################################### 72.99
+  20 mutations | ######################################## 84.22
+
+Share of runs with a frameshift
+  1 mutations  | ####################### 41.00%
+  2 mutations  | ################################## 60.00%
+  5 mutations  | ######################################## 70.00%
+  10 mutations | #################################### 63.00%
+  20 mutations | ############################## 52.00%
+
+EXPERIMENT 3 - Where does a single substitution land? (gene_300)
+region        n    silent  missense  nonsense  mean amino acids lost
+------------  ---  ------  --------  --------  ---------------------
+R1 (0-74)     100  27%     63%       8%        6.69                 
+R2 (75-149)   100  25%     70%       5%        3.39                 
+R3 (150-224)  100  28%     67%       5%        1.90                 
+R4 (225-299)  100  26%     69%       3%        0.30                 
+
+Mean amino acids lost per region
+  R1 nt 0-74    | ######################################## 6.69
+  R2 nt 75-149  | #################### 3.39
+  R3 nt 150-224 | ########### 1.90
+  R4 nt 225-299 | ## 0.30
